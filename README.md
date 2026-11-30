@@ -36,3 +36,9 @@ This is a bare bones implementation, that i made for my own integrations. \
 I only made this to prevent code duplication and reduce memory usage. \
 If you need something for you or any bugs, just create an issue or provide a solution with a PR. \
 Both are appreciated.
+
+## Releasing
+1. Bump `version` in `pyproject.toml` and merge to `main`.
+2. Create a branch (or tag) named `v<version>`, e.g. `v0.0.2`, from that commit.
+
+The `Publish to PyPI` workflow runs only when such a ref is created. It fails if the name does not match the `pyproject.toml` version. It uses the `PYPI_PASSWORD` secret (a PyPI API token).
