@@ -1,12 +1,18 @@
 name: Publish to PyPI
 
-# Runs only when a branch (or tag) named like v1.0.0 is created.
-# Pushes and merges to main do not trigger it.
-on: create
+# Runs only when a branch (or tag) named like v1.0.0 is created, or when
+# called by the "Tag main" workflow. Pushes and merges to main do not trigger it.
+on:
+  create:
+  workflow_call:
+    inputs:
+      ref:
+        description: Release ref to publish (vX.Y.Z)
+        required: true
+        type: string
 
 jobs:
   publish:
-    if: ${{ github.ref_type == 'branch' || github.ref_type == 'tag' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check ref name is vX.Y.Z
@@ -20,10 +26,12 @@ jobs:
           echo "release=true" >> "$GITHUB_OUTPUT"
           echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
         env:
-          REF: ${{ github.ref_name }}
+          REF: ${{ inputs.ref || github.ref_name }}
 
       - uses: actions/checkout@v4
         if: steps.version.outputs.release == 'true'
+        with:
+          ref: ${{ inputs.ref || github.ref }}
 
       - uses: actions/setup-python@v5
         if: steps.version.outputs.release == 'true'

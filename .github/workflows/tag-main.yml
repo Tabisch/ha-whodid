@@ -1,0 +1,43 @@
+name: Tag main
+
+# Manual only: Actions tab -> "Tag main" -> Run workflow (on main).
+# Creates tag v<version from pyproject.toml> on main, then publishes it.
+# Tags pushed with GITHUB_TOKEN don't trigger other workflows, so the
+# publish workflow is called directly here.
+on: workflow_dispatch
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Only run on main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run this workflow on main"
+          exit 1
+
+      - uses: actions/checkout@v4
+
+      - name: Create tag from pyproject version
+        id: tag
+        run: |
+          VERSION=$(python3 -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          TAG="v$VERSION"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            echo "::error::Tag $TAG already exists. Bump the version in pyproject.toml first."
+            exit 1
+          fi
+          git tag "$TAG"
+          git push origin "refs/tags/$TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: tag
+    uses: ./.github/workflows/publish.yml
+    with:
+      ref: ${{ needs.tag.outputs.tag }}
+    secrets: inherit
