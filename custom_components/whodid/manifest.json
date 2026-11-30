@@ -1,0 +1,13 @@
+{
+  "domain": "whodid",
+  "name": "WhoDid",
+  "codeowners": ["@tabisch"],
+  "config_flow": true,
+  "single_config_entry": true,
+  "documentation": "https://github.com/Tabisch/ha-whodid",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Tabisch/ha-whodid/issues",
+  "requirements": ["hawhodid==0.0.3"],
+  "version": "0.0.3"
+}

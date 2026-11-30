@@ -35,8 +35,9 @@ class SingletonMeta(type):
 class _ContextInfo:
     user_id: Optional[str] = None
     parent_id: Optional[str] = None
-    # entity_id of the automation/script that created this context, if known
-    origin: Optional[str] = None
+    # entity_ids of the automations/scripts that ran in this context, in the
+    # order they started (a script called from an automation shares its context)
+    origins: list = field(default_factory=list)
 
 
 @dataclass
@@ -72,8 +73,9 @@ class WhoDid(metaclass=SingletonMeta):
 
         if event.event_type in _ORIGIN_EVENTS:
             entity_id = (event.data or {}).get("entity_id")
-            if entity_id is not None:
-                self._contexts[event.context.id].origin = entity_id
+            info = self._contexts[event.context.id]
+            if entity_id is not None and entity_id not in info.origins:
+                info.origins.append(entity_id)
 
     def _remember(self, context: Context) -> None:
         info = self._contexts.get(context.id)
@@ -103,17 +105,32 @@ class WhoDid(metaclass=SingletonMeta):
 
     async def getOrigin(self, context: Context) -> Origin:
         """Follow the parent_id chain of context back to its root cause."""
-        chain = []
-        seen = set()
+        if context.id not in self._contexts:
+            # Home Assistant queues events fired while another event is being
+            # dispatched (e.g. automation_triggered for an automation started
+            # by a state change). Yield once so those get recorded.
+            await asyncio.sleep(0)
         info = self._contexts.get(context.id) or _ContextInfo(
             user_id=context.user_id, parent_id=context.parent_id
         )
-        current_id = context.id
+        return await self._walk(context.id, info)
+
+    async def getOriginById(self, context_id: str) -> Origin:
+        """Like getOrigin, but for a context id only (e.g. from a template:
+        trigger.to_state.context.id). Returns kind "unknown" if the id was
+        never seen by WhoDid."""
+        info = await self._wait_for(context_id)
+        if info is None:
+            return Origin(kind="unknown")
+        return await self._walk(context_id, info)
+
+    async def _walk(self, current_id: str, info: _ContextInfo) -> Origin:
+        chain = []
+        seen = set()
 
         for _ in range(MAX_CHAIN_DEPTH):
             seen.add(current_id)
-            if info.origin is not None:
-                chain.append(info.origin)
+            chain.extend(reversed(info.origins))
             if info.user_id is not None:
                 return Origin(kind="user", user_id=info.user_id, chain=chain)
             if info.parent_id is None:

@@ -1,0 +1,24 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Set up WhoDid to find out which user started an automation or script."
+      }
+    },
+    "abort": {
+      "already_configured": "WhoDid is already set up."
+    }
+  },
+  "services": {
+    "resolve": {
+      "name": "Resolve who did it",
+      "description": "Follows the context chain back to its root and returns the user, person and automations/scripts involved. Without context_id, it resolves the automation or script that calls it.",
+      "fields": {
+        "context_id": {
+          "name": "Context ID",
+          "description": "Context to resolve, e.g. {{ trigger.to_state.context.id }}. Defaults to the calling automation/script."
+        }
+      }
+    }
+  }
+}
