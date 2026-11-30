@@ -36,3 +36,9 @@ This is a bare bones implementation, that i made for my own integrations. \
 I only made this to prevent code duplication and reduce memory usage. \
 If you need something for you or any bugs, just create an issue or provide a solution with a PR. \
 Both are appreciated.
+
+## Releasing
+1. Bump `version` in `pyproject.toml` and merge to `main`.
+2. Either run the **Tag main** workflow (Actions tab, run on `main`), which tags `main` as `v<version>` and publishes it, or create a branch/tag named `v<version>` (e.g. `v0.0.2`) yourself.
+
+The `Publish to PyPI` workflow runs only for those two cases, never on pushes or merges to `main`. It fails if the ref name does not match the `pyproject.toml` version. It uses the `PYPI_PASSWORD` secret (a PyPI API token).
