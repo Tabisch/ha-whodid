@@ -4,8 +4,11 @@ Get userid from context objects, even if the context itself does not have a user
 
 ## How it works
 After creating the WhoDid instance, all events will be monitored. \
-If a event context contains a userid, the context id will be used as a key and the user stored. \
-Automations will provide a parent id field in the context obeject, which ties the context of the automation back to the event, that triggered the automation in the first place.
+For every event, the context id is stored together with its user id and parent id (in a bounded cache, oldest entries are dropped first). \
+Automations and scripts create a new context whose parent id points to the context that triggered them. `getUserId` follows this parent chain back to its root, so a user is found even through several automations/scripts in a row. \
+If the root has neither a user nor a parent, the change came from a device or integration and `None` is returned right away.
+
+`getOrigin(context)` returns the full picture: `kind` (`"user"`, `"system"` for device/integration, or `"unknown"` if the chain could not be followed), `user_id`, and `chain`, the automations/scripts that were passed through.
 
 All integrations using this package will share a single instance. \
 This is done to save memory.
@@ -21,6 +24,9 @@ from hawhodid import WhoDid
 
       if userid == None:
           return
+
+      origin = await whodidInstance.getOrigin(context=call.context)
+      # Origin(kind="user", user_id="...", chain=["automation.b", "script.s"])
 ```
 
 This best to put `WhoDid(hass=hass)` into the `setup` or `async_setup` function of your integration to ensure that all events from the beginning are accounted for.
