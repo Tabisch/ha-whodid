@@ -115,6 +115,30 @@ class WhoDid(metaclass=SingletonMeta):
         )
         return await self._walk(context.id, info)
 
+    def getOriginNow(self, context: Context) -> Origin:
+        """Synchronous getOrigin for callers that can't await (e.g. automation
+        conditions). Only uses what is already recorded, without waiting."""
+        info = self._contexts.get(context.id) or _ContextInfo(
+            user_id=context.user_id, parent_id=context.parent_id
+        )
+        chain = []
+        seen = set()
+        current_id = context.id
+        for _ in range(MAX_CHAIN_DEPTH):
+            seen.add(current_id)
+            chain.extend(reversed(info.origins))
+            if info.user_id is not None:
+                return Origin(kind="user", user_id=info.user_id, chain=chain)
+            if info.parent_id is None:
+                return Origin(kind="system", chain=chain)
+            if info.parent_id in seen:
+                break
+            current_id = info.parent_id
+            info = self._contexts.get(current_id)
+            if info is None:
+                break
+        return Origin(kind="unknown", chain=chain)
+
     async def getOriginById(self, context_id: str) -> Origin:
         """Like getOrigin, but for a context id only (e.g. from a template:
         trigger.to_state.context.id). Returns kind "unknown" if the id was

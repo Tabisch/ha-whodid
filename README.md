@@ -18,6 +18,19 @@ This repo also contains a small integration, `whodid`, that exposes the resolver
 
 **Install:** add this repo to HACS as a custom repository (type: Integration), install **WhoDid**, restart, then add it under Settings > Devices & services.
 
+**Condition `whodid.started_by`**: restrict an automation to certain people. In the UI it shows up as **Started by person** in the **And if** section (and as a condition block inside **Then do**). It follows the chain through other automations and scripts, so if Alice toggles a switch that runs automation A, which triggers automation B, B's condition still sees Alice. Changes from devices or integrations never match.
+
+```yaml
+conditions:
+  - condition: whodid.started_by
+    options:
+      persons:
+        - person.alice
+        - person.bob
+```
+
+Wrap it in a `not` condition to block certain people instead.
+
 **Action `whodid.resolve`** returns:
 
 | key | value |

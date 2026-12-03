@@ -20,5 +20,17 @@
         }
       }
     }
+  },
+  "conditions": {
+    "started_by": {
+      "name": "Started by person",
+      "description": "Tests if one of these persons started this automation, directly or through other automations and scripts.",
+      "fields": {
+        "persons": {
+          "name": "Persons",
+          "description": "Persons allowed to start this."
+        }
+      }
+    }
   }
 }
