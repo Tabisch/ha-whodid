@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hawhodid"
-version = "0.0.2"
+version = "0.0.3"
 authors = [
   { name="Tobias Thiemann", email="tobithieman@gmail.com" },
 ]
@@ -21,3 +21,7 @@ license-files = ["LICEN[CS]E*"]
 [project.urls]
 Homepage = "https://github.com/Tabisch/hawhodid"
 Issues = "https://github.com/Tabisch/hawhodid/issues"
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["."]
+testpaths = ["tests"]

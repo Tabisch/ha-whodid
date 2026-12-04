@@ -1,0 +1,7 @@
+resolve:
+  fields:
+    context_id:
+      required: false
+      example: "01JABCDEF..."
+      selector:
+        text:
